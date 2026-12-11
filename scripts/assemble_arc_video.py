@@ -11,6 +11,9 @@ Config JSON schema:
   "qa_sheet": "/abs/path/qa_6frames.jpg",       # optional
   "audio_path": "/abs/path/audio.m4a",          # optional; defaults to skill's ref_beat_audio.m4a
   "fps": 24,
+  "label_style": "center_vertical",             # "center_vertical" (default, 居中竖排宋体) or "top_left"
+  "label_fontsize": 48,                         # font size for center_vertical (default 48)
+  "label_center_y": 290,                        # vertical center Y (1080p) above dome apex (default 290)
   "finale_en": "Chongqing Flavors",
   "finale_cn": "重   庆   味   道",
   "finale_dark_text": false,                    # true for bright finale sky, false for dark finale bg
@@ -46,6 +49,32 @@ FONT_CN = "/System/Library/Fonts/Supplemental/Songti.ttc"
 FONT_EN = "/System/Library/Fonts/Supplemental/Georgia.ttf"
 
 
+def find_font_cn():
+    candidates = [
+        "/System/Library/Fonts/Supplemental/Songti.ttc",
+        "/System/Library/Fonts/STHeiti Medium.ttc",
+        "C:/Windows/Fonts/simsun.ttc",
+        "C:/Windows/Fonts/msyh.ttc",
+        "/usr/share/fonts/opentype/noto/NotoSerifCJK-Regular.ttc",
+    ]
+    for c in candidates:
+        if os.path.exists(c):
+            return c
+    return FONT_CN
+
+
+def find_font_en():
+    candidates = [
+        "/System/Library/Fonts/Supplemental/Georgia.ttf",
+        "C:/Windows/Fonts/georgia.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
+    ]
+    for c in candidates:
+        if os.path.exists(c):
+            return c
+    return FONT_EN
+
+
 def find_ffmpeg():
     candidates = [
         shutil.which("ffmpeg"),
@@ -66,7 +95,12 @@ def main():
 
     cfg = json.load(open(args.config, "r", encoding="utf-8"))
     ff = find_ffmpeg()
+    font_cn = find_font_cn()
+    font_en = find_font_en()
     fps = int(cfg.get("fps", 24))
+    label_style = cfg.get("label_style", "center_vertical")
+    label_fontsize = int(cfg.get("label_fontsize", 48))
+    label_center_y = int(cfg.get("label_center_y", 290))
     audio_path = cfg.get("audio_path") or DEFAULT_AUDIO
     out_mp4 = cfg["output_mp4"]
     os.makedirs(os.path.dirname(os.path.abspath(out_mp4)), exist_ok=True)
@@ -110,27 +144,39 @@ def main():
             cn_lbl = s.get("cn_label", "")
             en_lbl = s.get("en_label", "")
             dark_lbl = bool(s.get("dark_label", False))
+            shot_style = s.get("label_style", label_style)
             if cn_lbl:
-                lbl_col = "0x1A1E24@0.90" if dark_lbl else "0xF7F5F0@0.95"
-                sub_col = "0x1A1E24@0.65" if dark_lbl else "0xF7F5F0@0.72"
-                bar_col = "0x1A1E24@0.48" if dark_lbl else "0xF7F5F0@0.52"
-                sh_col = "white@0.25" if dark_lbl else "black@0.58"
+                lbl_col = "0x22252A@0.88" if dark_lbl else "0xF5F2EB@0.92"
+                sub_col = "0x22252A@0.65" if dark_lbl else "0xF5F2EB@0.72"
+                bar_col = "0x22252A@0.48" if dark_lbl else "0xF5F2EB@0.52"
+                sh_col = "white@0.22" if dark_lbl else "black@0.48"
 
                 cn_f = os.path.join(tmp, f"cn_{idx:02d}.txt")
-                en_f = os.path.join(tmp, f"en_{idx:02d}.txt")
-                open(cn_f, "w", encoding="utf-8").write(cn_lbl)
-                open(en_f, "w", encoding="utf-8").write(en_lbl)
-
-                vf_parts.append(f"drawbox=x=64:y=56:w=2:h=62:color={bar_col}:t=fill")
-                vf_parts.append(
-                    f"drawtext=fontfile='{FONT_CN}':textfile='{cn_f}':fontcolor={lbl_col}:fontsize=32:"
-                    f"x=84:y=53:shadowcolor={sh_col}:shadowx=0:shadowy=1"
-                )
-                if en_lbl:
+                if shot_style == "center_vertical":
+                    # 居中竖排宋体：落在拱弧正上方天幕中心（如「永\n川\n茶\n山」）
+                    vert_text = "\n".join(ch for ch in cn_lbl if not ch.isspace())
+                    open(cn_f, "w", encoding="utf-8").write(vert_text)
                     vf_parts.append(
-                        f"drawtext=fontfile='{FONT_EN}':textfile='{en_f}':fontcolor={sub_col}:fontsize=15:"
-                        f"x=85:y=98:shadowcolor={sh_col}:shadowx=0:shadowy=1"
+                        f"drawtext=fontfile='{font_cn}':textfile='{cn_f}':fontcolor={lbl_col}:"
+                        f"fontsize={label_fontsize}:line_spacing=10:"
+                        f"x=(w-text_w)/2:y=max(70\\,{label_center_y}-text_h/2):"
+                        f"shadowcolor={sh_col}:shadowx=0:shadowy=2"
                     )
+                else:
+                    en_f = os.path.join(tmp, f"en_{idx:02d}.txt")
+                    open(cn_f, "w", encoding="utf-8").write(cn_lbl)
+                    open(en_f, "w", encoding="utf-8").write(en_lbl)
+
+                    vf_parts.append(f"drawbox=x=64:y=56:w=2:h=62:color={bar_col}:t=fill")
+                    vf_parts.append(
+                        f"drawtext=fontfile='{font_cn}':textfile='{cn_f}':fontcolor={lbl_col}:fontsize=32:"
+                        f"x=84:y=53:shadowcolor={sh_col}:shadowx=0:shadowy=1"
+                    )
+                    if en_lbl:
+                        vf_parts.append(
+                            f"drawtext=fontfile='{font_en}':textfile='{en_f}':fontcolor={sub_col}:fontsize=15:"
+                            f"x=85:y=98:shadowcolor={sh_col}:shadowx=0:shadowy=1"
+                        )
 
             if s.get("is_finale"):
                 en_col = "0x1E1E22" if finale_dark else "0xFAF7F0"
@@ -140,14 +186,14 @@ def main():
                     ef = os.path.join(tmp, "finale_en.txt")
                     open(ef, "w", encoding="utf-8").write(finale_en)
                     vf_parts.append(
-                        f"drawtext=fontfile='{FONT_EN}':textfile='{ef}':fontcolor={en_col}:fontsize=64:"
+                        f"drawtext=fontfile='{font_en}':textfile='{ef}':fontcolor={en_col}:fontsize=64:"
                         f"x=(w-tw)/2:y={finale_y_en}:shadowcolor={f_sh}:shadowx=0:shadowy=3:alpha='min(1,t/0.40)'"
                     )
                 if finale_cn:
                     cf = os.path.join(tmp, "finale_cn.txt")
                     open(cf, "w", encoding="utf-8").write(finale_cn)
                     vf_parts.append(
-                        f"drawtext=fontfile='{FONT_CN}':textfile='{cf}':fontcolor={cn_col}:fontsize=30:"
+                        f"drawtext=fontfile='{font_cn}':textfile='{cf}':fontcolor={cn_col}:fontsize=30:"
                         f"x=(w-tw)/2:y={finale_y_cn}:shadowcolor={f_sh}:shadowx=0:shadowy=2:alpha='min(1,t/0.55)'"
                     )
 
