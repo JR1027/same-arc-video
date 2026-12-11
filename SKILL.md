@@ -22,6 +22,18 @@ description: >-
 
 ---
 
+## 第 0 步：启动前环境自检与 3 档成本自选（开工前必做）
+
+1. **自动检查本地环境**：
+   - 检查本机是否安装并登录了 `dreamina-canvas`（即梦 CLI），以及是否具备 `python3`、`Pillow` 和 `ffmpeg`。
+   - **若未安装 `dreamina-canvas`**：主动告知用户——“本流程优先使用即梦 `Seedream 5.5` 垫图锁弧（精准度最高，且即梦新号/每日登录自带免费积分，生图几乎零成本）”，并引导用户一键安装和扫码登录；若用户偏好使用阿里 `qianwen` CLI（`HappyWan`）等其他引擎，也可说明差异后按需切换。
+2. **让用户先选预算档位（生图质量 100% 不打折，仅在“转动态视频”环节控成本）**：
+   - **A. 零成本体验档（纯高清图卡点，接近 ¥0）**：全片用即梦 `Seedream 5.5` 锁弧生图（用免费积分即可），跳过转视频步骤，直接由脚本合成 24 秒高清图卡点成片与 16:9 / 3:4 封面，适合首次试跑流程或零预算体验。
+   - **B. 性价比混剪档（推荐，约 ¥8–¥12 / ~100 积分）**：全片 `Seedream 5.5` 生图保证电影质感，仅挑最出彩的 **开篇 + 2–3 个核心高潮镜 + 终章**（共 4–5 镜）转动态视频，其余镜保留锁弧高清静图。
+   - **C. 满血全动态电影档（约 ¥17–¥36）**：全片 10–20 镜全部转固定机位动态视频（即梦 `Seedance 2.0 Fast VIP` 或阿里 `HappyWan`），达到商业级全动态宣传片天花板效果。
+
+---
+
 ## 标准 5 步执行流程
 
 ### 第 1 步：策划 16 镜或 20 镜四幕分镜（先与用户确认）
@@ -54,7 +66,7 @@ description: >-
 整理 `project.json`（参考 [beat_templates.json](./resources/beat_templates.json) 的精确时间码，默认使用自带的 [ref_beat_audio.m4a](./resources/ref_beat_audio.m4a) `115.2 BPM` 爆款音轨母带，终章 4s 视频可设 `"slow_factor": 1.15` 丝滑延展至 `4.16s`），直接运行封装好的合成脚本：
 
 ```bash
-python3 /Users/a1/.agents/skills/same-arc-video/scripts/assemble_arc_video.py --config project.json
+python3 ~/.agents/skills/same-arc-video/scripts/assemble_arc_video.py --config project.json
 ```
 
 脚本会自动执行精准 post-decode `trim`、24fps 丝滑同步、Lanczos 1080P 升采样、左上角自适应双语铭牌、终章衬线标题淡入、`crf=16` 高码率输出，并生成 6 帧 QA 质检图。**交付前必须用 `read_file` 检查 QA 图确认每个铭牌对比度清晰无遮挡。**
@@ -63,7 +75,7 @@ python3 /Users/a1/.agents/skills/same-arc-video/scripts/assemble_arc_video.py --
 挑选画面最吸睛、上方留白最干净的 1–2 张 2K 关键帧，调用零积分封面脚本：
 
 ```bash
-python3 /Users/a1/.agents/skills/same-arc-video/scripts/make_covers.py \
+python3 ~/.agents/skills/same-arc-video/scripts/make_covers.py \
   --image /path/to/best_shot.png \
   --ratio 16:9 \
   --title "主 标 题" \
