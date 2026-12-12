@@ -11,10 +11,10 @@ Config JSON schema:
   "qa_sheet": "/abs/path/qa_6frames.jpg",       # optional
   "audio_path": "/abs/path/audio.m4a",          # optional; defaults to skill's ref_beat_audio.m4a
   "fps": 24,
-  "label_style": "top_left",                    # "top_left" (default, 左上角横排中英双语) or "center_vertical"
+  "label_style": "top_center",                  # "top_center" (default, 上方居中横排中英双语), "center_vertical", or "top_left"
   "img_motion": true,                           # true = add ultra-smooth subtle 3.5% breath push-in on static images
-  "label_fontsize": 48,                         # font size for center_vertical (default 48)
-  "label_center_y": 290,                        # vertical center Y (1080p) above dome apex (default 290)
+  "label_fontsize": 48,                         # font size for center_vertical / top_center (default 48)
+  "label_center_y": 290,                        # vertical center Y (1080p) for center_vertical (default 290)
   "finale_en": "Chongqing Flavors",
   "finale_cn": "重   庆   味   道",
   "finale_dark_text": false,                    # true for bright finale sky, false for dark finale bg
@@ -101,6 +101,8 @@ def detect_dark_label(ff, stype, spath, vss, tmp, idx, style="top_left"):
         w, h = im.size
         if style == "center_vertical":
             box = (int(w * 0.40), int(h * 0.14), int(w * 0.60), int(h * 0.40))
+        elif style == "top_center":
+            box = (int(w * 0.28), int(h * 0.08), int(w * 0.72), int(h * 0.22))
         else:
             box = (int(w * 0.03), int(h * 0.04), int(w * 0.30), int(h * 0.14))
         mean_luma = ImageStat.Stat(im.crop(box)).mean[0]
@@ -132,7 +134,7 @@ def main():
     font_cn = find_font_cn()
     font_en = find_font_en()
     fps = int(cfg.get("fps", 24))
-    label_style = cfg.get("label_style", "top_left")
+    label_style = cfg.get("label_style", "top_center")
     img_motion = bool(cfg.get("img_motion", True))
     label_fontsize = int(cfg.get("label_fontsize", 48))
     label_center_y = int(cfg.get("label_center_y", 290))
@@ -202,7 +204,23 @@ def main():
                 sh_col = "white@0.22" if dark_lbl else "black@0.48"
 
                 cn_f = os.path.join(tmp, f"cn_{idx:02d}.txt")
-                if shot_style == "center_vertical":
+                if shot_style == "top_center":
+                    # 上方居中横排中英双语：落在拱弧上方干净天幕处（不遮挡主体）
+                    en_f = os.path.join(tmp, f"en_{idx:02d}.txt")
+                    open(cn_f, "w", encoding="utf-8").write(cn_lbl)
+                    open(en_f, "w", encoding="utf-8").write(en_lbl)
+                    vf_parts.append(
+                        f"drawtext=fontfile='{font_cn}':textfile='{cn_f}':fontcolor={lbl_col}:"
+                        f"fontsize={label_fontsize}:x=(w-text_w)/2:y=115:"
+                        f"shadowcolor={sh_col}:shadowx=0:shadowy=2"
+                    )
+                    if en_lbl:
+                        vf_parts.append(
+                            f"drawtext=fontfile='{font_en}':textfile='{en_f}':fontcolor={sub_col}:"
+                            f"fontsize=18:x=(w-text_w)/2:y=178:"
+                            f"shadowcolor={sh_col}:shadowx=0:shadowy=1"
+                        )
+                elif shot_style == "center_vertical":
                     # 居中竖排宋体：落在拱弧正上方天幕中心（如「永\n川\n茶\n山」）
                     vert_text = "\n".join(ch for ch in cn_lbl if not ch.isspace())
                     open(cn_f, "w", encoding="utf-8").write(vert_text)
