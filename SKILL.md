@@ -33,7 +33,9 @@ description: >-
 
 ## 第 0 步：极简开场（1 个问题启动，不给用户制造选择困难）
 
-1. **自动静默自检**：检查本机是否有 `dreamina-canvas`、`python3`、`Pillow`、`ffmpeg`。
+1. **自动适配宿主环境（不强制装即梦 CLI）**：
+   - **若当前运行在自带生图与生视频能力的平台（如「豆包工作台」，原生内置字节 Seedream/Seedance 同源模型）**：**直接调用平台原生生图与图生视频工具即可，无需安装 `dreamina-canvas` CLI**！
+   - **若当前运行在无原生视频能力的 Agent（如 Antigravity / Codex / WorkBuddy / Claude Code）**：检查本机是否有 `dreamina-canvas`、`python3`、`Pillow`、`ffmpeg`，默认走 `dreamina-canvas` CLI（即梦 `Seedream 5.5` + `720P` `Seedance 2.0 Fast VIP`）。
 2. **默认黄金主线（不问多余问题）**：
    - 默认生图用 **即梦 `Seedream 5.5`**，转视频默认 **`720P` + `Seedance 2.0 Fast VIP`**（严禁未经同意跑 1080P 造成费用翻倍）。
    - **开场只问用户 1 个核心问题（选 A / B / C）**：
